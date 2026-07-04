@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Content-Based Image Retrieval Engine — find visually similar images by uploading a query photo." />
+  <title>CBIR Engine — Visual Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ── Background particles ── -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ── Header ── -->
+  <header class="site-header">
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" stroke="url(#lg)" stroke-width="2"/>
+        <path d="M8 20 L13 13 L18 17 L23 10" stroke="url(#lg2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="23" cy="10" r="2.5" fill="url(#lg2)"/>
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#7c3aed"/>
+            <stop offset="1" stop-color="#06b6d4"/>
+          </linearGradient>
+          <linearGradient id="lg2" x1="8" y1="20" x2="23" y2="10" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#a78bfa"/>
+            <stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="logo-text">CBIR <span class="logo-accent">Engine</span></span>
+    </div>
+    <div class="header-stats" id="headerStats">
+      <span class="stat-pill" id="statPill">
+        <span class="stat-dot"></span>
+        <span id="statLabel">Loading index…</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- ── Hero ── -->
+  <main class="main-content">
+    <section class="hero">
+      <h1 class="hero-title">
+        Visual&nbsp;<span class="gradient-text">Similarity</span>&nbsp;Search
+      </h1>
+      <p class="hero-subtitle">
+        Drop any image below — our CLIP&nbsp;ViT&#8209;L/14 engine finds the most visually similar photos across 5,000 indexed images in milliseconds.
+      </p>
+    </section>
+
+    <!-- ── Upload zone ── -->
+    <section class="upload-section" aria-label="Image upload">
+      <div class="upload-zone" id="uploadZone" tabindex="0" role="button"
+           aria-label="Drop an image here or click to browse">
+        <div class="upload-idle" id="uploadIdle">
+          <div class="upload-icon-wrap">
+            <svg class="upload-icon" viewBox="0 0 48 48" fill="none">
+              <rect x="4" y="4" width="40" height="40" rx="8" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <path d="M24 32V18M24 18L18 24M24 18L30 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M14 36h20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+            </svg>
+          </div>
+          <p class="upload-primary">Drop your image here</p>
+          <p class="upload-secondary">or <button class="link-btn" id="browseBtn">browse files</button></p>
+          <p class="upload-hint">JPG · PNG · WebP · up to 10 MB</p>
+        </div>
+
+        <div class="upload-preview hidden" id="uploadPreview">
+          <img id="previewImg" src="" alt="Query image preview" class="preview-img" />
+          <div class="preview-meta" id="previewMeta"></div>
+          <button class="clear-btn" id="clearBtn" aria-label="Remove image">✕</button>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" class="hidden" aria-hidden="true" />
+      </div>
+
+      <div class="controls-row">
+        <div class="k-control">
+          <label for="kSlider" class="k-label">Results: <span id="kValue">20</span></label>
+          <input type="range" id="kSlider" min="5" max="50" value="20" step="5"
+                 class="k-slider" aria-label="Number of results" />
+        </div>
+        <button class="search-btn" id="searchBtn" disabled aria-label="Search">
+          <svg viewBox="0 0 20 20" fill="none" class="search-icon">
+            <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M13 13L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Search
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Results ── -->
+    <section class="results-section hidden" id="resultsSection" aria-label="Search results">
+      <div class="results-header">
+        <h2 class="results-title" id="resultsTitle">Results</h2>
+        <div class="results-meta" id="resultsMeta"></div>
+      </div>
+
+      <!-- skeleton grid shown while loading -->
+      <div class="results-grid" id="skeletonGrid" aria-hidden="true">
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+      </div>
+
+      <div class="results-grid hidden" id="resultsGrid" role="list"></div>
+
+      <p class="no-results hidden" id="noResults">No similar images found. Try a different image.</p>
+    </section>
+  </main>
+
+  <!-- ── Lightbox ── -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Image detail">
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-panel">
+      <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+      <div class="lb-body">
+        <div class="lb-image-wrap">
+          <img id="lbImage" src="" alt="Full result image" class="lb-image" />
+        </div>
+        <div class="lb-info">
+          <div class="lb-score-wrap">
+            <span class="lb-score-label">Similarity</span>
+            <div class="lb-score-bar-wrap">
+              <div class="lb-score-bar" id="lbScoreBar"></div>
+            </div>
+            <span class="lb-score-value" id="lbScoreValue"></span>
+          </div>
+          <div class="lb-meta" id="lbMeta"></div>
+          <button class="find-similar-btn" id="findSimilarBtn">
+            🔍 Find Similar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Toast ── -->
+  <div class="toast hidden" id="toast" role="alert" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
